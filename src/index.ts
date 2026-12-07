@@ -15,6 +15,7 @@ import { runCodexBatch, type CodexBatch } from './generation.ts'
 import {
   DEFAULT_GITHUB_REPO, GH_AUTH_AGENT_HINT, ghInstallCommand, NO_GH_AGENT_HINT,
 } from './github.ts'
+import { exportMeshyModel, MESHY_DESCRIPTION, MESHY_TOOL } from './models.ts'
 import {
   exportProjectHtml, publishProjectToPages, restoreProjectVersion, shareProjectGame,
 } from './operations.ts'
@@ -29,6 +30,7 @@ import { exportWall, listGames, type WallLang } from './wall.ts'
 import { exportWechatProject, findWechatCli, NO_WECHAT_CLI_HINT, uploadWechatProject } from './wechat.ts'
 import { createProject, loadManifest, ORIENTATIONS, TEMPLATES, unnamedSlots, type SlotRequest } from './project.ts'
 import { CODEX_EFFORTS, resolveCodex, type CodexEffort } from './providers/codex.ts'
+import { MESHY_CREDITS, MESHY_TIMEOUT_MS } from './providers/meshy.ts'
 import { OPENAI_DEFAULT_MODEL, openaiGenerate } from './providers/openai.ts'
 import { resolveInside, shortId, StudioError } from './util.ts'
 
@@ -405,6 +407,35 @@ export function apply(ctx: any, config: Config = {}): void {
       const result = await runCodexBatch(dir, generation, batch, `codex-${shortId()}`, exec.signal)
       if (result.candidates.length === 0) throw new StudioError(`Codex produced no image: ${result.errors[0] ?? 'unknown error'}`, 'PROVIDER')
       return { project: dir, slot: args.slot, provider, count, candidates: result.candidates.map(candidateSummary), errors: result.errors, usage: null }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: MESHY_TOOL,
+    description: MESHY_DESCRIPTION,
+    parameters: {
+      path: projectParam,
+      prompt: { type: 'string', required: true, description: 'Describe the 3D model in 1–800 characters.' },
+    },
+    timeoutMs: MESHY_TIMEOUT_MS + 60_000,
+    output: {
+      schema: json,
+      render: (_args: any, value: any) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    async execute(args: any, exec: any) {
+      const dir = await projectDir(exec, args.path)
+      let key: string | undefined
+      try {
+        const hit = await credentials?.resolve('MESHY_API_KEY')
+        if (typeof hit?.value === 'string') key = hit.value.trim()
+      } catch { /* fall through to the environment */ }
+      return exportMeshyModel(dir, args.prompt, key || process.env.MESHY_API_KEY, async () => {
+        if (config.confirmSpending === false) return
+        await askToSpend(approval, exec, MESHY_TOOL, {
+          en: `Generate one textured 3D model with Meshy: send the prompt to Meshy and spend about ${MESHY_CREDITS} credits.`,
+          zh: `用 Meshy 生成一个带纹理的 3D 模型：将提示词发送至 Meshy，预计消耗 ${MESHY_CREDITS} 点额度。`,
+        })
+      }, exec.signal)
     },
   }))
 

@@ -98,6 +98,16 @@ function approvalAnswering(outcome) {
   return { asked, request: async (request) => { asked.push(request); return outcome } }
 }
 
+test('declining Meshy generation in DSH sends no HTTP requests', async (t) => {
+  const approval = approvalAnswering('rejected')
+  const { call } = await harness(t, { approval })
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected request') })
+  await assert.rejects(call('game_studio_generate_model', { path: 'game', prompt: 'stone lantern' }), /declined/u)
+  assert.equal(fetch.mock.callCount(), 0)
+  assert.equal(approval.asked[0].toolName, 'game_studio_generate_model')
+  assert.match(approval.asked[0].reason, /30 credits/u)
+})
+
 test('a declined spend sends nothing to the image service', async (t) => {
   const approval = approvalAnswering('rejected')
   const { openai, call } = await harness(t, { approval })

@@ -83,6 +83,7 @@ Measured in a real DSH with DeepSeek-V4.1-Flash, each game made from one sentenc
 | `game_studio_playtest` | Play the latest code headlessly (phone-shaped portrait or landscape) and report phases, best score, hearts, fps, errors and screenshots; pass `platform: "wechat"` for WeChat capsule &amp; single-WebGL checks or `platform: "taptap"` for TapTap H5 Dynamic Island + capsule (`y=88..115pt`), `window.tap.*`, HUD gap readout, and iOS dual-event touch verification; `characters: true` returns close-ups only. |
 | `game_studio_preview` | Open the interactive **Game Simulator** (TapTap iOS / TapTap Android / WeChat iOS / Mobile Web presets) across every harness: Antigravity native MCP App side pane (`ui://dsh-game-studio/simulator.html`), Codex Desktop (`openai/ui` thread entrypoint with built-in browser handoff via `open_in_codex` / `@Browser`), Claude Desktop (automatic zero-loopback `srcdoc` streaming fallback), and a local browser URL for Claude Code / Grok CLI — with auto-fit scaling, safe-area guides, live FPS/gap/error telemetry, iOS dual-event self-test, and mock rewarded-ad callbacks. (DSH also embeds the same device simulator natively in its React sidebar.) |
 | `game_studio_generate_asset` | Generate 1–4 candidate images for one slot with `openai` or `codex`, optionally following a reference picture. Asks for approval before spending. Codex runs in the background. |
+| `game_studio_generate_model` | Generate a textured 3D model from text with Meshy and save it as a GLB under the project's `export/` folder. Requires a Meshy key and confirmation before spending. |
 | `game_studio_apply_asset` | Put a candidate into the game by its number, rebuild and refresh. |
 | `game_studio_revert_asset` | Go back to a slot's previous art. |
 | `game_studio_versions` | List saved versions, newest first. |
@@ -106,10 +107,16 @@ The sidebar's buttons (apply, revert, build, export, restore, share, publish) ca
 
 `imageProvider: auto` (the default) uses OpenAI when its key is set and Codex otherwise. With `confirmSpending` on (the default) nothing is generated until you approve the card. Sprites are checked for a transparent background and framing and fitted to the slot before they are offered.
 
+### 3D model export with Meshy
+
+Set `MESHY_API_KEY` in the host's environment or store a credential by that name in DSH. Ask the agent to generate a 3D prop for an existing Game Studio project, for example “Export a stylized stone lantern as a 3D model.” Meshy uses its current geometry model (`latest`) and charges about 30 credits for a textured model at standard settings ([Meshy pricing](https://docs.meshy.ai/en/api/pricing)). DSH shows its normal approval card; with a standalone MCP host, confirm with the agent before it calls the tool. Allow up to five minutes for generation.
+
+The tool returns a local `export/meshy-*.glb` file you can import into a 3D editor or engine. It does not replace a sprite, load the model into the voxel template, or change the game's HTML or WeChat export.
+
 ## Security and privacy
 
 - Games run in a sandboxed iframe with a content security policy that blocks network access; exported files make no network requests.
-- The only things sent off your machine are the prompts — and the reference picture, if you give one — to the image service you choose.
+- Generation sends your prompt to the service you choose and, for image generation, the reference picture if you provide one.
 - The share link is read-only, serves just that game's build, and closes after the time you set (30 minutes by default). Local links listen on your local network only; public links listen on `127.0.0.1` only and tunnel through Cloudflare (`trycloudflare.com`) after you approve.
 - Publishing to GitHub Pages (`game_studio_publish`) uses your local signed-in `gh` CLI (the plugin never touches your GitHub token), uploads only the built HTML to a **public** repository after you approve, and refuses to write to any existing repository that does not carry its `.dsh-game-studio.json` marker.
 - Online game sources run on the provider's own site inside a sandboxed iframe (`sandbox="allow-scripts"`) without access to DSH or your workspace, and are never copied or forwarded when exporting or publishing your local game wall.

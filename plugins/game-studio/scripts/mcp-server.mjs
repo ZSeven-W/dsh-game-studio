@@ -2303,9 +2303,9 @@ var require_timers = __commonJS({
        * before the specified function or code is executed.
        * @param {*} arg
        */
-      constructor(callback, delay, arg) {
+      constructor(callback, delay2, arg) {
         this._onTimeout = callback;
-        this._idleTimeout = delay;
+        this._idleTimeout = delay2;
         this._timerArg = arg;
         this.refresh();
       }
@@ -2350,8 +2350,8 @@ var require_timers = __commonJS({
        * when the timer expires.
        * @returns {NodeJS.Timeout|FastTimer}
        */
-      setTimeout(callback, delay, arg) {
-        return delay <= RESOLUTION_MS ? setTimeout(callback, delay, arg) : new FastTimer(callback, delay, arg);
+      setTimeout(callback, delay2, arg) {
+        return delay2 <= RESOLUTION_MS ? setTimeout(callback, delay2, arg) : new FastTimer(callback, delay2, arg);
       },
       /**
        * The clearTimeout method cancels an instantiated Timer previously created
@@ -2377,8 +2377,8 @@ var require_timers = __commonJS({
        * when the timer expires.
        * @returns {FastTimer}
        */
-      setFastTimeout(callback, delay, arg) {
-        return new FastTimer(callback, delay, arg);
+      setFastTimeout(callback, delay2, arg) {
+        return new FastTimer(callback, delay2, arg);
       },
       /**
        * The clearTimeout method cancels an instantiated FastTimer previously
@@ -2404,8 +2404,8 @@ var require_timers = __commonJS({
        * @deprecated
        * @param {number} [delay=0] The delay in milliseconds to add to the now value.
        */
-      tick(delay = 0) {
-        fastNow += delay - RESOLUTION_MS + 1;
+      tick(delay2 = 0) {
+        fastNow += delay2 - RESOLUTION_MS + 1;
         onTick();
         onTick();
       },
@@ -8908,21 +8908,21 @@ var require_client_h1 = __commonJS({
         this.connection = "";
         this.maxResponseSize = client[kMaxResponseSize];
       }
-      setTimeout(delay, type) {
-        if (delay !== this.timeoutValue || type & USE_FAST_TIMER ^ this.timeoutType & USE_FAST_TIMER) {
+      setTimeout(delay2, type) {
+        if (delay2 !== this.timeoutValue || type & USE_FAST_TIMER ^ this.timeoutType & USE_FAST_TIMER) {
           if (this.timeout) {
             timers.clearTimeout(this.timeout);
             this.timeout = null;
           }
-          if (delay) {
+          if (delay2) {
             if (type & USE_FAST_TIMER) {
-              this.timeout = timers.setFastTimeout(onParserTimeout, delay, this.timeoutWeakRef);
+              this.timeout = timers.setFastTimeout(onParserTimeout, delay2, this.timeoutWeakRef);
             } else {
-              this.timeout = setTimeout(onParserTimeout, delay, this.timeoutWeakRef);
+              this.timeout = setTimeout(onParserTimeout, delay2, this.timeoutWeakRef);
               this.timeout?.unref();
             }
           }
-          this.timeoutValue = delay;
+          this.timeoutValue = delay2;
         } else if (this.timeout) {
           if (this.timeout.refresh) {
             this.timeout.refresh();
@@ -15072,7 +15072,7 @@ var require_mock_utils = __commonJS({
       if (mockDispatch2.data.callback) {
         mockDispatch2.data = { ...mockDispatch2.data, ...mockDispatch2.data.callback(opts) };
       }
-      const { data: { statusCode, data, headers, trailers, error }, delay, persist } = mockDispatch2;
+      const { data: { statusCode, data, headers, trailers, error }, delay: delay2, persist } = mockDispatch2;
       const { timesInvoked, times } = mockDispatch2;
       mockDispatch2.consumed = !persist && timesInvoked >= times;
       mockDispatch2.pending = timesInvoked < times;
@@ -15095,11 +15095,11 @@ var require_mock_utils = __commonJS({
         handler.onError(err);
       }
       handler.onConnect?.(abort, null);
-      if (typeof delay === "number" && delay > 0) {
+      if (typeof delay2 === "number" && delay2 > 0) {
         timer = setTimeout(() => {
           timer = null;
           handleReply(this[kDispatches]);
-        }, delay);
+        }, delay2);
       } else {
         handleReply(this[kDispatches]);
       }
@@ -16012,7 +16012,7 @@ var require_snapshot_utils = __commonJS({
 var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports, module) {
     "use strict";
-    var { writeFile: writeFile6, readFile: readFile15, mkdir: mkdir9 } = __require("node:fs/promises");
+    var { writeFile: writeFile6, readFile: readFile15, mkdir: mkdir10 } = __require("node:fs/promises");
     var { dirname: dirname3, resolve: resolve3 } = __require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = __require("node:timers");
     var { InvalidArgumentError, UndiciError } = require_errors();
@@ -16244,7 +16244,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         const resolvedPath = resolve3(path);
-        await mkdir9(dirname3(resolvedPath), { recursive: true });
+        await mkdir10(dirname3(resolvedPath), { recursive: true });
         const data = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
           snapshot
@@ -23041,7 +23041,7 @@ var require_fetch = __commonJS({
     function handleFetchDone(response) {
       finalizeAndReportTiming(response, "fetch");
     }
-    function fetch(input, init = void 0) {
+    function fetch2(input, init = void 0) {
       webidl.argumentLengthCheck(arguments, 1, "globalThis.fetch");
       let p = createDeferredPromise();
       let requestObject;
@@ -24071,7 +24071,7 @@ var require_fetch = __commonJS({
       }
     }
     module.exports = {
-      fetch,
+      fetch: fetch2,
       Fetch,
       fetching,
       finalizeAndReportTiming
@@ -28325,7 +28325,7 @@ var require_undici = __commonJS({
       err.stack = stack ? `${stack}
 ${captureLines}` : capture.stack;
     }
-    module.exports.fetch = function fetch(init, options = void 0) {
+    module.exports.fetch = function fetch2(init, options = void 0) {
       return fetchImpl(init, options).catch((err) => {
         if (currentFilename) {
           appendFetchStackTrace(err, currentFilename);
@@ -32285,13 +32285,249 @@ function renderGamesFeed(manifest, owner, fallbackLang) {
   };
 }
 
+// src/models.ts
+import { mkdir as mkdir5, realpath } from "node:fs/promises";
+import { join as join10 } from "node:path";
+
+// src/providers/meshy.ts
+import { setTimeout as delay } from "node:timers/promises";
+
+// package.json
+var package_default = {
+  name: "@zseven-w/dsh-game-studio",
+  version: "0.1.0-rc.9",
+  description: "Describe a small 2D/3D game in one sentence, playtest in headless Chrome, swap in AI art, export WeChat Mini Games (< 4 MB), and publish to GitHub Pages \u2014 for DeepSeek Harness, Codex, Claude Code, and Antigravity.",
+  license: "MIT",
+  repository: {
+    type: "git",
+    url: "git+https://github.com/ZSeven-W/dsh-game-studio.git"
+  },
+  homepage: "https://github.com/ZSeven-W/dsh-game-studio#readme",
+  bugs: {
+    url: "https://github.com/ZSeven-W/dsh-game-studio/issues"
+  },
+  type: "module",
+  main: "lib/index.js",
+  bin: {
+    "dsh-game-studio-mcp": "plugins/game-studio/scripts/mcp-server.mjs"
+  },
+  exports: {
+    ".": "./lib/index.js",
+    "./mcp-server": "./lib/mcp-server.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  files: [
+    "lib",
+    "plugins",
+    "skills",
+    ".agents",
+    ".claude-plugin",
+    ".mcp.json",
+    "scripts/install-hosts.mjs",
+    "template/*/game.js",
+    "template/*/game.json",
+    "template/*/assets/*",
+    "locale/*.json",
+    "icon.svg",
+    "cordis.patch.yml",
+    "INSTALL.md",
+    "README.md",
+    "README.*.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  keywords: [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "codex",
+    "claude-code",
+    "mcp",
+    "game",
+    "gamedev",
+    "ai-game-generator",
+    "html5-games",
+    "wechat-minigame",
+    "threejs",
+    "github-pages"
+  ],
+  engines: {
+    node: ">=22.0.0"
+  },
+  scripts: {
+    build: "node scripts/build.mjs",
+    test: "node --test --test-concurrency=1 test/*.test.mjs",
+    mcp: "node lib/mcp-server.js",
+    doctor: "node lib/mcp-server.js --doctor",
+    setup: "node scripts/install-hosts.mjs codex",
+    "setup:codex": "node scripts/install-hosts.mjs codex",
+    "setup:claude": "node scripts/install-hosts.mjs claude",
+    "setup:claude-desktop": "node scripts/install-hosts.mjs claude-desktop",
+    "setup:agy": "node scripts/install-hosts.mjs agy",
+    "setup:grok": "node scripts/install-hosts.mjs grok",
+    "setup:all": "node scripts/install-hosts.mjs all",
+    "verify:codex": "node scripts/install-hosts.mjs verify-codex"
+  },
+  dsh: {
+    bundle: {
+      patch: "./cordis.patch.yml"
+    },
+    client: {
+      platform: "web",
+      inject: [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  dshHostRuntime: {
+    server: {
+      requiredServices: [
+        "tools",
+        "workingDirectory"
+      ],
+      optionalServices: [
+        "commands",
+        "credentials"
+      ],
+      requiredPackages: {
+        "@deepseek-ai/dsh-tools": "0.2.1-rc.5"
+      }
+    },
+    client: {
+      requiredServices: [
+        "slots",
+        "locale",
+        "remote",
+        "remote.workspaceFiles",
+        "remote.commands",
+        "sidebarRight",
+        "sidebarRightTabs"
+      ],
+      requiredPackages: {
+        react: "^18.2.0"
+      }
+    }
+  },
+  dependencies: {
+    "playwright-core": "1.64.1",
+    pngjs: "^7.0.0",
+    undici: "^7.30.1"
+  },
+  devDependencies: {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    esbuild: "^0.25.0",
+    "qrcode-generator": "2.0.4",
+    three: "0.187.0"
+  },
+  publishConfig: {
+    access: "public"
+  }
+};
+
+// src/providers/meshy.ts
+var API = "https://api.meshy.ai/openapi/v2";
+var USER_AGENT = `dsh-game-studio/${package_default.version}`;
+var MESHY_MODEL = "latest";
+var MESHY_CREDITS = 30;
+var MESHY_TIMEOUT_MS = 5 * 6e4;
+function requireMeshyPrompt(value) {
+  const prompt = typeof value === "string" ? value.trim() : "";
+  if (!prompt || Array.from(prompt).length > 800) {
+    throw new StudioError("Describe the 3D model in 1\u2013800 characters.", "BAD_PROMPT");
+  }
+  return prompt;
+}
+function retryDelay(response) {
+  const seconds = Number(response.headers.get("Retry-After"));
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1e3 : 5e3;
+}
+async function meshyGenerate(prompt, apiKey, signal) {
+  const timeout = AbortSignal.timeout(MESHY_TIMEOUT_MS);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const headers = { Authorization: `Bearer ${apiKey}`, "User-Agent": USER_AGENT };
+  let taskId;
+  try {
+    const submitted = await fetch(`${API}/text-to-3d`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      signal: requestSignal,
+      redirect: "error",
+      body: JSON.stringify({
+        prompt: requireMeshyPrompt(prompt),
+        ai_model: MESHY_MODEL,
+        should_texture: true,
+        texture_model: "meshy-7",
+        target_formats: ["glb"]
+      })
+    });
+    if (!submitted.ok) throw new StudioError(`Meshy rejected the request (HTTP ${submitted.status}).`, "PROVIDER");
+    const { id } = await submitted.json();
+    if (typeof id !== "string" || !/^[\w-]+$/u.test(id)) {
+      throw new StudioError("Meshy did not return a task ID.", "PROVIDER");
+    }
+    taskId = id;
+    let wait = retryDelay(submitted);
+    for (; ; ) {
+      await delay(wait, void 0, { signal: requestSignal });
+      const response = await fetch(`${API}/tasks/${taskId}`, { headers, signal: requestSignal, redirect: "error" });
+      if (!response.ok) throw new StudioError(`Meshy task ${taskId} could not be read (HTTP ${response.status}).`, "PROVIDER");
+      const task = await response.json();
+      if (task.status === "SUCCEEDED") {
+        const glb = task.output?.model_urls?.glb;
+        const url = typeof glb === "string" ? URL.parse(glb) : null;
+        if (url?.protocol !== "https:") {
+          throw new StudioError(`Meshy task ${taskId} did not return a GLB download.`, "PROVIDER");
+        }
+        const download = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: requestSignal, redirect: "error" });
+        if (!download.ok) throw new StudioError(`Meshy task ${taskId} GLB download failed (HTTP ${download.status}).`, "PROVIDER");
+        const data = Buffer.from(await download.arrayBuffer());
+        if (data.length < 12 || data.toString("ascii", 0, 4) !== "glTF" || data.readUInt32LE(8) !== data.length) {
+          throw new StudioError(`Meshy task ${taskId} returned an invalid GLB.`, "PROVIDER");
+        }
+        return { taskId, status: "SUCCEEDED", data };
+      }
+      if (task.status !== "PENDING" && task.status !== "IN_PROGRESS") {
+        throw new StudioError(`Meshy task ${taskId} did not succeed (${task.status === "CANCELED" ? "canceled" : "failed"}).`, "PROVIDER");
+      }
+      wait = retryDelay(response);
+    }
+  } catch (error) {
+    if (error instanceof StudioError) throw error;
+    if (signal?.aborted) throw signal.reason;
+    const task = taskId ? ` (task ${taskId})` : "";
+    throw new StudioError(timeout.aborted ? `Meshy timed out${task}.` : `Could not complete the Meshy request${task}.`, "PROVIDER");
+  }
+}
+
+// src/models.ts
+var MESHY_TOOL = "game_studio_generate_model";
+var MESHY_DESCRIPTION = `Export one textured GLB model from text with Meshy. This costs about ${MESHY_CREDITS} Meshy credits and sends the prompt to Meshy. Saves the model under the project's export/ folder for use in an external 3D editor or engine; does not replace a sprite or change the game.`;
+async function exportMeshyModel(dir, input, apiKey, approve, signal) {
+  const prompt = requireMeshyPrompt(input);
+  await loadManifest(dir);
+  if (!apiKey?.trim()) throw new StudioError("Set MESHY_API_KEY to use Meshy 3D generation.", "NO_KEY");
+  await approve();
+  const exportDir = paths.exportDir(dir);
+  await mkdir5(exportDir, { recursive: true });
+  const target = resolveInside(await realpath(dir), join10(await realpath(exportDir), `meshy-${shortId()}.glb`));
+  const { taskId, status, data } = await meshyGenerate(prompt, apiKey.trim(), signal);
+  await writeFileAtomic(target, data);
+  return { project: dir, file: target, bytes: data.length, provider: "meshy", model: MESHY_MODEL, taskId, status };
+}
+
 // src/operations.ts
-import { copyFile as copyFile2, mkdir as mkdir6, readFile as readFile9, rm as rm6, stat as stat4 } from "node:fs/promises";
-import { join as join11 } from "node:path";
+import { copyFile as copyFile2, mkdir as mkdir7, readFile as readFile9, rm as rm6, stat as stat4 } from "node:fs/promises";
+import { join as join12 } from "node:path";
 
 // src/wall.ts
-import { lstat, mkdir as mkdir5, readdir as readdir5, readFile as readFile8 } from "node:fs/promises";
-import { join as join10, relative as relative2 } from "node:path";
+import { lstat, mkdir as mkdir6, readdir as readdir5, readFile as readFile8 } from "node:fs/promises";
+import { join as join11, relative as relative2 } from "node:path";
 
 // src/client/shelf.ts
 var SKIP = /* @__PURE__ */ new Set(["node_modules", "dist", "assets", "build", "out", "vendor", "target"]);
@@ -32489,7 +32725,7 @@ async function exportWall(options) {
   for (const game of chosen) {
     if (signal.aborted) throw new StudioError("Export was cancelled", "CANCELLED");
     const rel = relative2(root, game.project) || ".";
-    const artifact = join10(game.project, "dist", "index.html");
+    const artifact = join11(game.project, "dist", "index.html");
     if (!await isPlainFile(artifact)) {
       skipped.push({ path: rel, reason: "not built yet" });
       continue;
@@ -32525,9 +32761,9 @@ async function exportWall(options) {
   if (bytes > MAX_WALL_BYTES) {
     throw new StudioError(`The wall would be ${(bytes / 1048576).toFixed(1)} MB; the limit is ${MAX_WALL_BYTES / 1048576} MB. Export fewer games.`, "TOO_LARGE");
   }
-  const dir = join10(root, "export");
-  await mkdir5(dir, { recursive: true });
-  const file = join10(dir, `${slugOf(options.name ?? "game-wall")}.html`);
+  const dir = join11(root, "export");
+  await mkdir6(dir, { recursive: true });
+  const file = join11(dir, `${slugOf(options.name ?? "game-wall")}.html`);
   await writeFileAtomic(file, page);
   return { file, bytes, games: entries.length, skipped };
 }
@@ -32881,8 +33117,8 @@ async function exportProjectHtml(dir, fileName) {
   const build = await buildProject(dir, "Exported");
   await writeState(dir, build);
   const slug = (fileName ?? manifest.title).normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/gu, "").toLowerCase() || "game";
-  const target = join11(paths.exportDir(dir), `${slug}.html`);
-  await mkdir6(paths.exportDir(dir), { recursive: true });
+  const target = join12(paths.exportDir(dir), `${slug}.html`);
+  await mkdir7(paths.exportDir(dir), { recursive: true });
   await copyFile2(build.artifact, target);
   return { file: target, bytes: (await stat4(target)).size, buildId: build.buildId };
 }
@@ -33209,10 +33445,10 @@ async function publishProjectToPages(opts) {
 }
 
 // src/playtest.ts
-import { copyFile as copyFile3, mkdir as mkdir7, readdir as readdir6, readFile as readFile10, rm as rm7, writeFile as writeFile5 } from "node:fs/promises";
+import { copyFile as copyFile3, mkdir as mkdir8, readdir as readdir6, readFile as readFile10, rm as rm7, writeFile as writeFile5 } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { extname as extname4, join as join12 } from "node:path";
+import { extname as extname4, join as join13 } from "node:path";
 import { pathToFileURL } from "node:url";
 var RENDERS_CONTRACT = 'Sidebar thumbnails and playtest close-ups of characters drawn in code come from game.js: window.__renderSlots(size) returns { <slot>: "data:image/png;base64,\u2026" } for slots that still hold template art (transparent PNG, size\xD7size, one character centred), and once after load the game posts { source: "dsh-game-studio", type: "renders", renders: __renderSlots(256) } to window.parent. The voxel template builds both from MODELS; the collector template from drawCharacter(g, slot, size), the one function that draws each character for both the game and the close-ups, so a character drawn in code belongs there. A game without them shows the slot files (assets/\u2026) in the sidebar, which is right when you drew the characters into those files.';
 var GAME_STATE_CONTRACT = `The playtest autopilot reads window.__gameState(), which must return { phase: "title" | "playing" | "won" | "lost", score, hearts, fps, hero: { x, y }, pickups: [{ x, y }], enemies: [{ x, y }], world: { w, h } } (positions in one world space; add heroOnScreen: false while the hero is out of view). It starts the round with a tap (phone) or Enter (desktop) and steers with the arrow keys. Keep this function when you rewrite game.js. A game not played by steering one hero with the arrow keys (grid, cards, aiming, rhythm, building, management) should also define window.__autoplay(state): during a playtest it is called about 10 times a second with the current __gameState() and makes one sensible move through the game's own functions (a valid swap, the first playable card, a shot at the hoop), so the playtest can play the real loop; players never trigger it, so it needs no rule or menu switch. Without it the autopilot only holds arrow keys toward the nearest pickup. Every keyboard action (steering, jump, dash, skills, cards) must also work by touch on phones: give active skills or jump/dash on-screen touch buttons bound to pointerdown (with stopPropagation), and track virtual joystick / button pointers by pointerId so one thumb can steer while the other taps a skill.`;
@@ -33240,11 +33476,11 @@ async function loadPlaywrightCore() {
   } catch {
     const roots = [
       process.env.DSH_GAME_STUDIO_ROOT,
-      await readFile10(join12(homedir(), ".dsh-game-studio", "repo-root"), "utf8").then((s) => s.trim(), () => "")
+      await readFile10(join13(homedir(), ".dsh-game-studio", "repo-root"), "utf8").then((s) => s.trim(), () => "")
     ].filter((item) => Boolean(item));
     for (const root of roots) {
       try {
-        const req = createRequire(join12(root, "package.json"));
+        const req = createRequire(join13(root, "package.json"));
         return req("playwright-core");
       } catch {
       }
@@ -33284,7 +33520,7 @@ async function pruneRuns(dir) {
   const root = paths.playtests(dir);
   const runs = (await readdir6(root).catch(() => [])).filter((name) => name.startsWith("run-")).sort();
   for (const old of runs.slice(0, Math.max(0, runs.length - KEEP_RUNS))) {
-    await rm7(join12(root, old), { recursive: true, force: true });
+    await rm7(join13(root, old), { recursive: true, force: true });
   }
 }
 function steer(state, stuck) {
@@ -33330,11 +33566,11 @@ async function playtest(dir, options = {}) {
   const html = await renderHtml(dir, { ...manifest, rules: { ...manifest.rules, ...rules } });
   const current = Object.keys(rules).length > 0 ? await renderHtml(dir, manifest) : html;
   const built = await readFile10(paths.artifact(dir), "utf8").catch(() => "");
-  await mkdir7(paths.playtests(dir), { recursive: true });
+  await mkdir8(paths.playtests(dir), { recursive: true });
   await pruneRuns(dir);
-  const runDir = join12(paths.playtests(dir), `run-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/gu, "-")}`);
-  await mkdir7(runDir, { recursive: true });
-  const gameFile = join12(runDir, "game.html");
+  const runDir = join13(paths.playtests(dir), `run-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/gu, "-")}`);
+  await mkdir8(runDir, { recursive: true });
+  const gameFile = join13(runDir, "game.html");
   await writeFile5(gameFile, html);
   const landscape = options.portrait === void 0 ? manifest.orientation === "landscape" : options.portrait === false;
   const viewport = platform === "wechat" ? landscape ? VIEWPORTS.wechatLandscape : VIEWPORTS.portrait : platform === "taptap" ? landscape ? VIEWPORTS.taptapLandscape : VIEWPORTS.taptapPortrait : landscape ? VIEWPORTS.landscape : VIEWPORTS.portrait;
@@ -33363,7 +33599,7 @@ async function playtest(dir, options = {}) {
     untouched: false,
     autoplay: "arrows"
   };
-  report.untouched = Object.values(manifest.slots).filter((spec) => spec.transparent).length === report.templateSlots.length && await readFile10(paths.code(dir), "utf8").catch(() => "") === await readFile10(join12(templateDir(manifest.template), "game.js"), "utf8").catch(() => null);
+  report.untouched = Object.values(manifest.slots).filter((spec) => spec.transparent).length === report.templateSlots.length && await readFile10(paths.code(dir), "utf8").catch(() => "") === await readFile10(join13(templateDir(manifest.template), "game.js"), "utf8").catch(() => null);
   if (options.signal?.aborted) throw new StudioError("Playtest was cancelled", "CANCELLED");
   const { browser, name } = await launchBrowser();
   report.browser = name;
@@ -33631,7 +33867,7 @@ async function playtest(dir, options = {}) {
     });
     const started = Date.now();
     const shot = async (shotName) => {
-      const file = join12(runDir, `${shotName}.jpg`);
+      const file = join13(runDir, `${shotName}.jpg`);
       await page.screenshot({ path: file, type: "jpeg", quality: 75 });
       report.shots.push({ name: shotName, file, mediaType: "image/jpeg" });
     };
@@ -33665,14 +33901,14 @@ async function playtest(dir, options = {}) {
       return null;
     });
     if (renders && Object.keys(renders).length > 0) {
-      await mkdir7(paths.renders(dir), { recursive: true });
+      await mkdir8(paths.renders(dir), { recursive: true });
       for (const [slot, url] of Object.entries(renders)) {
         if (typeof url !== "string" || !url.startsWith("data:image/png;base64,")) continue;
         const png = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
-        await writeFile5(join12(paths.renders(dir), `${slot}.png`), png);
+        await writeFile5(join13(paths.renders(dir), `${slot}.png`), png);
         report.renders.push(slot);
         if (report.charactersOnly) {
-          const file = join12(runDir, `${slot}.png`);
+          const file = join13(runDir, `${slot}.png`);
           await writeFile5(file, png);
           report.shots.push({ name: slot, file, mediaType: "image/png" });
         }
@@ -33681,7 +33917,7 @@ async function playtest(dir, options = {}) {
     if (report.charactersOnly) {
       for (const [slot, spec] of Object.entries(manifest.slots)) {
         if (report.renders.includes(slot)) continue;
-        const data = await readFile10(join12(dir, spec.file)).catch(() => void 0);
+        const data = await readFile10(join13(dir, spec.file)).catch(() => void 0);
         const mime = FILE_TYPES[extname4(spec.file).toLowerCase()];
         if (data === void 0 || mime === void 0) continue;
         const png = await page.evaluate(`(async ([url, size]) => {
@@ -33693,7 +33929,7 @@ async function playtest(dir, options = {}) {
           return canvas.toDataURL('image/png')
         })(${JSON.stringify([`data:${mime};base64,${data.toString("base64")}`, size])})`).catch(() => null);
         if (typeof png !== "string" || !png.startsWith("data:image/png;base64,")) continue;
-        const file = join12(runDir, `${slot}.png`);
+        const file = join13(runDir, `${slot}.png`);
         await writeFile5(file, Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
         report.shots.push({ name: slot, file, mediaType: "image/png" });
         report.fileSlots.push(slot);
@@ -33722,7 +33958,7 @@ async function playtest(dir, options = {}) {
         }
         return canvas.toDataURL('image/png')
       })(${JSON.stringify(renders)})`);
-      const file = join12(runDir, "characters.png");
+      const file = join13(runDir, "characters.png");
       await writeFile5(file, Buffer.from(sheet.slice(sheet.indexOf(",") + 1), "base64"));
       report.shots.push({ name: "characters", file, mediaType: "image/png" });
     }
@@ -33992,9 +34228,9 @@ async function openaiGenerate(request) {
 }
 
 // src/reference.ts
-import { readFile as readFile11, realpath, stat as stat5 } from "node:fs/promises";
+import { readFile as readFile11, realpath as realpath2, stat as stat5 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
-import { basename as basename4, isAbsolute as isAbsolute3, join as join13, sep as sep2 } from "node:path";
+import { basename as basename4, isAbsolute as isAbsolute3, join as join14, sep as sep2 } from "node:path";
 var MAX_BYTES = 20 * 1024 * 1024;
 function sniff(data) {
   if (data[0] === 137 && data[1] === 80 && data[2] === 78 && data[3] === 71) return "image/png";
@@ -34003,11 +34239,11 @@ function sniff(data) {
   return void 0;
 }
 function attachmentRoots() {
-  return [join13(process.env.DSH_HOME || join13(homedir2(), ".dsh"), "attachments")];
+  return [join14(process.env.DSH_HOME || join14(homedir2(), ".dsh"), "attachments")];
 }
 async function inside(path, root) {
   try {
-    const [real, base] = await Promise.all([realpath(path), realpath(root)]);
+    const [real, base] = await Promise.all([realpath2(path), realpath2(root)]);
     return real === base || real.startsWith(base + sep2);
   } catch {
     return false;
@@ -34872,9 +35108,9 @@ function stopSimulatorServer() {
 
 // src/wechat.ts
 import { spawn as spawn4, spawnSync } from "node:child_process";
-import { copyFile as copyFile4, mkdir as mkdir8, readdir as readdir7, readFile as readFile13, rm as rm8, stat as stat6 } from "node:fs/promises";
+import { copyFile as copyFile4, mkdir as mkdir9, readdir as readdir7, readFile as readFile13, rm as rm8, stat as stat6 } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { basename as basename5, extname as extname5, join as join14 } from "node:path";
+import { basename as basename5, extname as extname5, join as join15 } from "node:path";
 var WX_MAIN_PACKAGE_LIMIT_BYTES = 4 * 1024 * 1024;
 var STUDIO_WX_MANIFEST = ".studio-wx-manifest.json";
 var SUBMISSION_DRAFT_FILE = "WECHAT_SUBMISSION_DRAFT.md";
@@ -34968,7 +35204,7 @@ async function measureUploadablePackage(outDir) {
     for (const entry of entries) {
       if (ignoreNames.has(entry.name)) continue;
       if (entry.name.toLowerCase().endsWith(".md")) continue;
-      const full = join14(curr, entry.name);
+      const full = join15(curr, entry.name);
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         await walk(full, rel);
@@ -35856,12 +36092,12 @@ async function exportWechatProject(dir, options = {}) {
   const ledger = await loadLedger(dir);
   const build = await buildProject(dir, "Exported WeChat Mini Game");
   await writeState(dir, build);
-  const outDir = options.outDir ?? join14(dir, "wx-minigame");
-  const wxJsDir = join14(outDir, "js");
-  const wxImgDir = join14(outDir, "images");
-  await mkdir8(wxJsDir, { recursive: true });
-  await mkdir8(wxImgDir, { recursive: true });
-  const projectCfgPath = join14(outDir, "project.config.json");
+  const outDir = options.outDir ?? join15(dir, "wx-minigame");
+  const wxJsDir = join15(outDir, "js");
+  const wxImgDir = join15(outDir, "images");
+  await mkdir9(wxJsDir, { recursive: true });
+  await mkdir9(wxImgDir, { recursive: true });
+  const projectCfgPath = join15(outDir, "project.config.json");
   let existingCfg;
   if (await fileExists(projectCfgPath)) {
     existingCfg = await readJson(projectCfgPath).catch(() => void 0);
@@ -35869,7 +36105,7 @@ async function exportWechatProject(dir, options = {}) {
   const appid = validateAppId(
     options.appid ?? (typeof existingCfg?.appid === "string" && existingCfg.appid.trim() ? existingCfg.appid : "touristappid")
   );
-  const prevStudioManifestPath = join14(outDir, STUDIO_WX_MANIFEST);
+  const prevStudioManifestPath = join15(outDir, STUDIO_WX_MANIFEST);
   const prevStudio = await readJson(prevStudioManifestPath).catch(
     () => ({ schema: 1, managedImages: [], managedAudio: [] })
   );
@@ -35885,7 +36121,7 @@ async function exportWechatProject(dir, options = {}) {
     wxSlots[slot] = { tile: spec.tile === true, custom: isCustom };
     const shouldExportImage = usesThree ? isCustom : true;
     if (!shouldExportImage) continue;
-    const srcFile = join14(dir, spec.file);
+    const srcFile = join15(dir, spec.file);
     let raw;
     try {
       raw = await readFile13(srcFile);
@@ -35898,7 +36134,7 @@ async function exportWechatProject(dir, options = {}) {
     } else {
       mimeOf(spec.file);
       const fileName = `${slot}${ext}`;
-      await writeFileAtomic(join14(wxImgDir, fileName), raw);
+      await writeFileAtomic(join15(wxImgDir, fileName), raw);
       wxAssets[slot] = `images/${fileName}`;
       nextManagedImages.add(fileName);
     }
@@ -35912,12 +36148,12 @@ async function exportWechatProject(dir, options = {}) {
       const png = pngs.get(item.slot);
       if (png) {
         const fileName = `${item.slot}.png`;
-        await writeFileAtomic(join14(wxImgDir, fileName), png);
+        await writeFileAtomic(join15(wxImgDir, fileName), png);
         wxAssets[item.slot] = `images/${fileName}`;
         nextManagedImages.add(fileName);
       } else {
         const fileName = `${item.slot}.svg`;
-        await writeFileAtomic(join14(wxImgDir, fileName), item.svgData);
+        await writeFileAtomic(join15(wxImgDir, fileName), item.svgData);
         wxAssets[item.slot] = `images/${fileName}`;
         nextManagedImages.add(fileName);
       }
@@ -35928,38 +36164,38 @@ async function exportWechatProject(dir, options = {}) {
   }
   for (const oldImg of prevStudio.managedImages) {
     if (!nextManagedImages.has(oldImg)) {
-      await rm8(join14(wxImgDir, oldImg), { force: true }).catch(() => {
+      await rm8(join15(wxImgDir, oldImg), { force: true }).catch(() => {
       });
     }
   }
   let defaultShareImage = "images/share-cover.png";
-  if (await fileExists(join14(wxImgDir, "share-cover.png"))) {
+  if (await fileExists(join15(wxImgDir, "share-cover.png"))) {
     defaultShareImage = "images/share-cover.png";
-  } else if (await fileExists(join14(wxImgDir, "share-cover.jpg"))) {
+  } else if (await fileExists(join15(wxImgDir, "share-cover.jpg"))) {
     defaultShareImage = "images/share-cover.jpg";
   } else if (await fileExists(paths.cover(dir))) {
-    await copyFile4(paths.cover(dir), join14(wxImgDir, "share-cover.jpg"));
+    await copyFile4(paths.cover(dir), join15(wxImgDir, "share-cover.jpg"));
     defaultShareImage = "images/share-cover.jpg";
   }
-  const bgmCfgPath = join14(dir, "assets", "bgm-tracks.json");
+  const bgmCfgPath = join15(dir, "assets", "bgm-tracks.json");
   let bgmSpecs = [];
   if (await fileExists(bgmCfgPath)) {
     const parsed = await readJson(bgmCfgPath).catch(() => null);
     if (Array.isArray(parsed)) {
       bgmSpecs = parsed.filter((t) => Boolean(t && typeof t === "object" && typeof t.file === "string"));
     }
-  } else if (await fileExists(join14(dir, "assets", "bgm.mp3"))) {
+  } else if (await fileExists(join15(dir, "assets", "bgm.mp3"))) {
     bgmSpecs = [{ id: "default", name: `${manifest.title}\u539F\u58F0`, file: "bgm.mp3" }];
   }
-  const wxAudioDir = join14(outDir, "audio");
+  const wxAudioDir = join15(outDir, "audio");
   const wxBgmTracks = [];
   const nextManagedAudio = /* @__PURE__ */ new Set();
   for (const spec of bgmSpecs) {
     const baseName = basename5(spec.file);
-    const srcMp3 = join14(dir, "assets", baseName);
+    const srcMp3 = join15(dir, "assets", baseName);
     if (!await fileExists(srcMp3)) continue;
-    await mkdir8(wxAudioDir, { recursive: true });
-    await copyFile4(srcMp3, join14(wxAudioDir, baseName));
+    await mkdir9(wxAudioDir, { recursive: true });
+    await copyFile4(srcMp3, join15(wxAudioDir, baseName));
     nextManagedAudio.add(baseName);
     wxBgmTracks.push({
       id: String(spec.id ?? baseName),
@@ -35970,14 +36206,14 @@ async function exportWechatProject(dir, options = {}) {
   }
   for (const oldAudio of prevStudio.managedAudio) {
     if (!nextManagedAudio.has(oldAudio)) {
-      await rm8(join14(wxAudioDir, oldAudio), { force: true }).catch(() => {
+      await rm8(join15(wxAudioDir, oldAudio), { force: true }).catch(() => {
       });
     }
   }
   if (wxBgmTracks.length > 0) {
     wxAssets.bgm = wxBgmTracks[0].src;
   }
-  const threeOutPath = join14(wxJsDir, "three.js");
+  const threeOutPath = join15(wxJsDir, "three.js");
   if (usesThree) {
     const threeSrc = await readRuntimeScript("three");
     await writeFileAtomic(threeOutPath, `${WX_SANDBOX_PREAMBLE}${threeSrc}
@@ -36000,18 +36236,18 @@ __wxRoot.THREE = window.THREE;
     "__wxRoot.GAME = window.GAME;",
     ""
   ].join("\n");
-  await writeFileAtomic(join14(wxJsDir, "game-assets.js"), gameAssetsJs);
+  await writeFileAtomic(join15(wxJsDir, "game-assets.js"), gameAssetsJs);
   const coreGameSrc = await readFile13(paths.code(dir), "utf8");
   const wxCoreGameJs = `${WX_SANDBOX_PREAMBLE}${usesThree ? "var THREE = __wxRoot.THREE || window.THREE;\n" : ""}${coreGameSrc}
 `;
-  await writeFileAtomic(join14(wxJsDir, "core-game.js"), wxCoreGameJs);
-  await writeFileAtomic(join14(outDir, "weapp-adapter.js"), renderWeappAdapterSource());
+  await writeFileAtomic(join15(wxJsDir, "core-game.js"), wxCoreGameJs);
+  await writeFileAtomic(join15(outDir, "weapp-adapter.js"), renderWeappAdapterSource());
   const defaultShareTitle = `\u5FEB\u6765\u73A9\u300A${manifest.title}\u300B\uFF0C\u770B\u4F60\u80FD\u62FF\u591A\u5C11\u5206\uFF01`;
   await writeFileAtomic(
-    join14(outDir, "game.js"),
+    join15(outDir, "game.js"),
     renderEntryGameJs({ usesThree, defaultShareTitle, defaultShareImage })
   );
-  const wxConfigPath = join14(outDir, "wx-config.js");
+  const wxConfigPath = join15(outDir, "wx-config.js");
   if (options.overwriteConfig === true || !await fileExists(wxConfigPath)) {
     await writeFileAtomic(
       wxConfigPath,
@@ -36024,7 +36260,7 @@ __wxRoot.THREE = window.THREE;
     );
   }
   const orientation = manifest.orientation === "landscape" ? "landscape" : "portrait";
-  await writeJson(join14(outDir, "game.json"), {
+  await writeJson(join15(outDir, "game.json"), {
     deviceOrientation: orientation,
     showStatusBar: false
   });
@@ -36059,7 +36295,7 @@ __wxRoot.THREE = window.THREE;
     managedAudio: [...nextManagedAudio].sort()
   };
   await writeJson(prevStudioManifestPath, studioWxManifest);
-  const draftPath = join14(outDir, SUBMISSION_DRAFT_FILE);
+  const draftPath = join15(outDir, SUBMISSION_DRAFT_FILE);
   await writeFileAtomic(draftPath, renderSubmissionDraft(manifest, appid));
   warnings.push(...auditGameForWechat(manifest, coreGameSrc, appid));
   const { total: packageBytes, breakdown } = await measureUploadablePackage(outDir);
@@ -36115,8 +36351,8 @@ function findWechatCli(configuredPath) {
 }
 var NO_WECHAT_CLI_HINT = "Install WeChat DevTools (`https://developers.weixin.qq.com/minigame/dev/devtools/download.html`) and turn on Settings \u2192 Security \u2192 Service Port, or open the exported `wx-minigame/` folder directly inside WeChat DevTools and click Upload.";
 async function uploadWechatProject(dir, options) {
-  const outDir = options.outDir ?? join14(dir, "wx-minigame");
-  const cfgPath = join14(outDir, "project.config.json");
+  const outDir = options.outDir ?? join15(dir, "wx-minigame");
+  const cfgPath = join15(outDir, "project.config.json");
   if (!await fileExists(cfgPath)) {
     throw new StudioError(
       `No exported WeChat Mini Game found at ${outDir}. Call game_studio_export_wechat first.`,
@@ -36426,6 +36662,23 @@ var MCP_GAME_STUDIO_TOOLS = [
       additionalProperties: false
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+  },
+  {
+    name: MESHY_TOOL,
+    title: "Generate a 3D Model with Meshy",
+    description: MESHY_DESCRIPTION + " Ask the user to confirm before calling.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: projectPathProperty,
+        prompt: { type: "string", description: "Describe the 3D model in 1\u2013800 characters." },
+        confirmSpend: { type: "boolean", description: "Set true only after the user confirms the Meshy credit spend." },
+        workspaceDir: workspaceDirProperty
+      },
+      required: ["path", "prompt", "confirmSpend"],
+      additionalProperties: false
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
   },
   {
     name: "game_studio_apply_asset",
@@ -36970,6 +37223,13 @@ var GameStudioMcpServer = class {
           candidates: result.candidates.map(candidateSummary),
           errors: result.errors
         });
+      }
+      case MESHY_TOOL: {
+        const dir = resolveInside(cwd, String(args.path ?? ""));
+        const result = await exportMeshyModel(dir, args.prompt, process.env.MESHY_API_KEY, () => {
+          if (args.confirmSpend !== true) throw new StudioError("Confirm the Meshy credit spend with the user first.", "NO_APPROVAL");
+        }, controller.signal);
+        return formatToolResult(result);
       }
       case "game_studio_apply_asset": {
         const dir = resolveInside(cwd, String(args.path ?? ""));
