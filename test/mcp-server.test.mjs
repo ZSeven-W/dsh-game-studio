@@ -6,6 +6,8 @@ import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { GameStudioMcpServer } from '../lib/mcp-server.js'
+import { createProject } from '../src/project.ts'
 import {
   EXPECTED_MCP_TOOLS,
   installAgy,
@@ -19,6 +21,52 @@ import {
 } from '../scripts/install-hosts.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+test('Meshy model export requires confirmation and downloads a GLB without sharing the API key', async (t) => {
+  const workspace = await mkdtemp(join(tmpdir(), 'dgs-meshy-'))
+  t.after(() => rm(workspace, { recursive: true, force: true }))
+  await createProject(join(workspace, 'game'), { title: 'Lantern Island', template: 'voxel' })
+  const previousKey = process.env.MESHY_API_KEY
+  process.env.MESHY_API_KEY = 'test-meshy-key'
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.MESHY_API_KEY
+    else process.env.MESHY_API_KEY = previousKey
+  })
+  const mcp = new GameStudioMcpServer({ defaultCwd: workspace })
+  t.after(() => mcp.close())
+  const glb = Buffer.from('676c5446020000000c000000', 'hex')
+  const modelUrl = 'https://assets.meshy.ai/model.glb?signed=test'
+  let polls = 0
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.match(options.headers['User-Agent'], /^dsh-game-studio\//u)
+    if (String(url) === modelUrl) {
+      assert.equal(options.headers.Authorization, undefined)
+      return new Response(glb)
+    }
+    assert.equal(options.headers.Authorization, 'Bearer test-meshy-key')
+    const fast = { headers: { 'Retry-After': '0.001' } }
+    if (url === 'https://api.meshy.ai/openapi/v2/text-to-3d') {
+      assert.equal(options.method, 'POST')
+      assert.deepEqual(JSON.parse(options.body), {
+        prompt: 'stone lantern', ai_model: 'latest', should_texture: true, texture_model: 'meshy-7', target_formats: ['glb'],
+      })
+      return Response.json({ id: 'task-123' }, { ...fast, status: 202 })
+    }
+    assert.equal(url, 'https://api.meshy.ai/openapi/v2/tasks/task-123')
+    return ++polls === 1
+      ? Response.json({ status: 'IN_PROGRESS' }, fast)
+      : Response.json({ status: 'SUCCEEDED', output: { model_urls: { glb: modelUrl } } })
+  })
+  const args = { path: 'game', prompt: ' stone lantern ' }
+  await assert.rejects(mcp.executeTool('game_studio_generate_model', args), /Confirm the Meshy credit spend/u)
+  assert.equal(fetch.mock.callCount(), 0)
+  const { structuredContent } = await mcp.executeTool('game_studio_generate_model', { ...args, confirmSpend: true })
+  assert.equal(polls, 2)
+  assert.equal(structuredContent.taskId, 'task-123')
+  assert.equal(structuredContent.status, 'SUCCEEDED')
+  assert.match(structuredContent.file, /[/\\]export[/\\]meshy-.*\.glb$/u)
+  assert.deepEqual(await readFile(structuredContent.file), glb)
+})
 
 function spawnMcpClient(entryPath, { cwd = ROOT, env = process.env } = {}) {
   const child = spawn(process.execPath, [entryPath], {
@@ -139,6 +187,7 @@ test('install-hosts installs and cleanly uninstalls Claude Code, Claude Desktop,
     const claudeSettings = JSON.parse(await readFile(join(fakeHome, '.claude', 'settings.json'), 'utf8'))
     assert.equal(claudeSettings.enabledPlugins['dsh-game-studio@dsh-game-studio'], true)
     assert.ok(claudeSettings.permissions.allow.includes('mcp__plugin_dsh-game-studio_dsh-game-studio__game_studio_export_wechat'))
+    assert.ok(!claudeSettings.permissions.allow.includes('mcp__plugin_dsh-game-studio_dsh-game-studio__game_studio_generate_model'))
 
     const claudeDesktopCfgPath = process.platform === 'darwin'
       ? join(fakeHome, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')

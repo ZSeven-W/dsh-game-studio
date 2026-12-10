@@ -19,6 +19,7 @@ import {
 import { buildProject } from './build.ts'
 import { runCodexBatch, type CodexBatch } from './generation.ts'
 import { GH_AUTH_AGENT_HINT, NO_GH_AGENT_HINT } from './github.ts'
+import { exportMeshyModel, MESHY_DESCRIPTION, MESHY_TOOL } from './models.ts'
 import {
   exportProjectHtml, publishProjectToPages, restoreProjectVersion, shareProjectGame,
 } from './operations.ts'
@@ -265,6 +266,23 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  },
+  {
+    name: MESHY_TOOL,
+    title: 'Generate a 3D Model with Meshy',
+    description: MESHY_DESCRIPTION + ' Ask the user to confirm before calling.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: projectPathProperty,
+        prompt: { type: 'string', description: 'Describe the 3D model in 1–800 characters.' },
+        confirmSpend: { type: 'boolean', description: 'Set true only after the user confirms the Meshy credit spend.' },
+        workspaceDir: workspaceDirProperty,
+      },
+      required: ['path', 'prompt', 'confirmSpend'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
   {
     name: 'game_studio_apply_asset',
@@ -860,6 +878,14 @@ export class GameStudioMcpServer {
           candidates: result.candidates.map(candidateSummary),
           errors: result.errors,
         })
+      }
+
+      case MESHY_TOOL: {
+        const dir = resolveInside(cwd, String(args.path ?? ''))
+        const result = await exportMeshyModel(dir, args.prompt, process.env.MESHY_API_KEY, () => {
+          if (args.confirmSpend !== true) throw new StudioError('Confirm the Meshy credit spend with the user first.', 'NO_APPROVAL')
+        }, controller.signal)
+        return formatToolResult(result)
       }
 
       case 'game_studio_apply_asset': {

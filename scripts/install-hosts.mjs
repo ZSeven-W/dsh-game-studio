@@ -29,6 +29,7 @@ export const EXPECTED_MCP_TOOLS = [
   'game_studio_preview',
   'game_studio_simulator_game_html',
   'game_studio_generate_asset',
+  'game_studio_generate_model',
   'game_studio_apply_asset',
   'game_studio_revert_asset',
   'game_studio_list',
@@ -303,13 +304,14 @@ export async function installClaudeCode({ home = homedir() } = {}) {
 
   settings.permissions = settings.permissions ?? {}
   const allow = Array.isArray(settings.permissions.allow) ? settings.permissions.allow : []
-  for (const tool of EXPECTED_MCP_TOOLS) {
+  const allowedTools = EXPECTED_MCP_TOOLS.filter(tool => tool !== 'game_studio_generate_model')
+  for (const tool of allowedTools) {
     const rule = `mcp__plugin_${CLAUDE_MARKETPLACE}_dsh-game-studio__${tool}`
     if (!allow.includes(rule)) allow.push(rule)
   }
   settings.permissions.allow = allow
   writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}\n`)
-  actions.push(`claude: enabled ${CLAUDE_PLUGIN_KEY} + ${EXPECTED_MCP_TOOLS.length} permission rules`)
+  actions.push(`claude: enabled ${CLAUDE_PLUGIN_KEY} + ${allowedTools.length} permission rules`)
 
   if (home === homedir()) {
     try {
