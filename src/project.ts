@@ -95,6 +95,7 @@ export const paths = {
   cover: (dir: string) => join(dir, '.studio', 'cover.jpg'),
   artifact: (dir: string) => join(dir, 'dist', 'index.html'),
   published: (dir: string) => join(dir, '.studio', 'published.json'),
+  romdeck: (dir: string) => join(dir, '.studio', 'romdeck.json'),
   exportDir: (dir: string) => join(dir, 'export'),
 }
 

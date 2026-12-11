@@ -21,6 +21,7 @@ import {
 import { openaiCost } from './pricing.ts'
 import { describePlaytest, GAME_STATE_CONTRACT, playtest, PLAYTEST_PLATFORMS, RENDERS_CONTRACT, type PlaytestPlatform } from './playtest.ts'
 import { loadReference, type ReferenceImage } from './reference.ts'
+import { checkRomDeckSubmission, submitProjectToRomDeck } from './romdeck.ts'
 import { stopAllShares, stopShare, type ShareScope } from './share.ts'
 import { askToShare, askToSpend, spendNotice } from './spend.ts'
 import { cloudflaredInstallCommand, NO_TUNNEL_AGENT_HINT, requireCloudflared } from './tunnel.ts'
@@ -790,6 +791,64 @@ export function apply(ctx: any, config: Config = {}): void {
     },
   }))
 
+  ctx.tools.register(defineTool({
+    name: 'game_studio_submit_romdeck',
+    description: 'Upload the built self-contained game HTML (dist/index.html, <= 8 MB) and optional cover screenshot directly to RomDeck (https://romdeck.com) '
+      + 'with zero login or invite token required. Immediately returns an unlisted sandboxed preview URL (https://play.finiyang.com/preview/<key>/) '
+      + 'and a review status URL (https://romdeck.com/submit/?id=<id>&key=<key>). '
+      + 'Pass checkStatus: true to check the review status of a previously submitted game. '
+      + 'Always confirm creatorName, contact (@handle or email), and rightsConfirmed: true with the user before uploading.',
+    parameters: {
+      path: projectParam,
+      creatorName: { type: 'string', description: 'Creator display name or handle (required unless checkStatus is true).' },
+      contact: { type: 'string', description: 'Creator X handle (@handle) or email for review reply (required unless checkStatus is true).' },
+      title: { type: 'string', description: 'Optional game title override (defaults to game.json title).' },
+      tagline: { type: 'string', description: 'Optional one-line pitch (<= 140 chars).' },
+      controls: { type: 'string', description: 'Optional controls summary (<= 200 chars).' },
+      orientation: { type: 'string', enum: ['portrait', 'landscape', 'flex'], description: 'Optional orientation override.' },
+      dims: { type: 'string', enum: ['2d', '3d'], description: 'Optional dimension override.' },
+      sourceUrl: { type: 'string', description: 'Optional public HTTPS repo or GitHub Pages URL.' },
+      note: { type: 'string', description: 'Optional note for RomDeck reviewers.' },
+      rightsConfirmed: { type: 'boolean', description: 'Must be true: confirms ownership and grants RomDeck non-exclusive showcase hosting.' },
+      checkStatus: { type: 'boolean', description: 'Check status of the last submission saved in .studio/romdeck.json instead of uploading.' },
+      endpoint: { type: 'string', description: 'Optional custom RomDeck API base URL (defaults to https://romdeck.com).' },
+    },
+    timeoutMs: 120_000,
+    output: {
+      schema: json,
+      render: (_args: any, value: any) => [{ type: 'text', text: JSON.stringify(value) }],
+      presentationMeta: (_args: any, value: any) => value.project ? presentation('publish', value.project, { url: value.previewUrl || value.statusUrl }) : undefined,
+    },
+    async execute(args: any, exec: any) {
+      const dir = await projectDir(exec, String(args.path ?? ''))
+      const endpoint = typeof args.endpoint === 'string' && args.endpoint.trim() ? args.endpoint.trim() : undefined
+      if (args.checkStatus === true) {
+        return checkRomDeckSubmission(dir, {
+          ...(endpoint ? { endpoint } : {}),
+          signal: exec.signal,
+        })
+      }
+      return submitProjectToRomDeck({
+        dir,
+        creatorName: String(args.creatorName ?? ''),
+        contact: String(args.contact ?? ''),
+        ...(typeof args.title === 'string' && args.title.trim() ? { title: args.title.trim() } : {}),
+        ...(typeof args.tagline === 'string' && args.tagline.trim() ? { tagline: args.tagline.trim() } : {}),
+        ...(typeof args.controls === 'string' && args.controls.trim() ? { controls: args.controls.trim() } : {}),
+        ...(args.orientation === 'portrait' || args.orientation === 'landscape' || args.orientation === 'flex'
+          ? { orientation: args.orientation }
+          : {}),
+        ...(args.dims === '2d' || args.dims === '3d' ? { dims: args.dims } : {}),
+        ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
+        ...(typeof args.note === 'string' && args.note.trim() ? { note: args.note.trim() } : {}),
+        rightsConfirmed: args.rightsConfirmed === true,
+        ...(endpoint ? { endpoint } : {}),
+        onApprove: notice => askToShare(approval, exec, 'game_studio_submit_romdeck', notice),
+        signal: exec.signal,
+      })
+    },
+  }))
+
   // The sidebar's buttons call the same operations through this command.
   // Input: `<action> <json>`, where json carries an absolute project path.
   ctx.inject(['commands'], (child: any) => {
@@ -840,6 +899,19 @@ export function apply(ctx: any, config: Config = {}): void {
           else if (action === 'share') result = await shareGame(dir, Number(payload.minutes ?? 30), payload.scope === 'public' ? 'public' : 'lan')
           else if (action === 'unshare') { stopShare(dir); await writeState(dir); result = { stopped: true } }
           else if (action === 'status') { const state = await writeState(dir); result = { share: state.share } }
+          else if (action === 'submit-romdeck') {
+            result = await submitProjectToRomDeck({
+              dir,
+              creatorName: String(payload.creatorName ?? ''),
+              contact: String(payload.contact ?? ''),
+              ...(typeof payload.title === 'string' ? { title: payload.title } : {}),
+              ...(typeof payload.tagline === 'string' ? { tagline: payload.tagline } : {}),
+              ...(typeof payload.controls === 'string' ? { controls: payload.controls } : {}),
+              rightsConfirmed: payload.rightsConfirmed === true,
+              ...(typeof payload.endpoint === 'string' ? { endpoint: payload.endpoint } : {}),
+            })
+          }
+          else if (action === 'romdeck-status') result = await checkRomDeckSubmission(dir)
           else return { kind: 'error', text: `Unknown action "${action}"` }
           return { kind: 'success', text: JSON.stringify(result) }
         } catch (error) {

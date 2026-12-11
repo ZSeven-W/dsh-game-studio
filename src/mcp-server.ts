@@ -31,6 +31,7 @@ import { createProject, loadManifest, ORIENTATIONS, TEMPLATES, unnamedSlots, typ
 import { CODEX_EFFORTS, resolveCodex, type CodexEffort } from './providers/codex.ts'
 import { OPENAI_DEFAULT_MODEL, openaiGenerate } from './providers/openai.ts'
 import { loadReference } from './reference.ts'
+import { checkRomDeckSubmission, submitProjectToRomDeck } from './romdeck.ts'
 import { stopAllShares, stopShare } from './share.ts'
 import {
   ensureSimulatorServer, listSimulatorProjects, registerSimulatorProject, renderSimulatorGameHtml,
@@ -45,7 +46,7 @@ import { exportWechatProject, findWechatCli, NO_WECHAT_CLI_HINT, uploadWechatPro
 import { findGh } from './github.ts'
 
 export const MCP_SERVER_NAME = 'dsh-game-studio'
-export const MCP_SERVER_VERSION = '0.1.0-rc.8'
+export const MCP_SERVER_VERSION = '0.1.0-rc.10'
 const MAX_MESSAGE_BYTES = 32 * 1024 * 1024
 const MAX_MCP_IMAGE_BUDGET_BYTES = 12 * 1024 * 1024
 
@@ -453,6 +454,37 @@ export const MCP_GAME_STUDIO_TOOLS: McpToolSchema[] = [
         remove: { type: 'boolean', description: 'Remove the published game or wall from GitHub Pages. Default false.' },
         workspaceDir: workspaceDirProperty,
       },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  },
+  {
+    name: 'game_studio_submit_romdeck',
+    title: 'Upload & Submit Game to RomDeck',
+    description:
+      'One-click upload of the built self-contained HTML bundle (`dist/index.html`, <= 8 MB) and optional `.studio/cover.jpg` directly to RomDeck (`https://romdeck.com`, isolated R2 sandbox). '
+      + 'Zero login or invite token required: immediately returns an unlisted sandboxed playable preview URL (`https://play.finiyang.com/preview/<key>/`) and a live review tracking URL (`https://romdeck.com/submit/?id=<id>&key=<key>`). '
+      + 'Pass `checkStatus: true` to poll the review status of a previously submitted game from `.studio/romdeck.json`. '
+      + 'Always confirm creator name, contact (@handle or email), and rights ownership (`rightsConfirmed: true`) with the user before uploading.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: projectPathProperty,
+        creatorName: { type: 'string', description: 'Creator display name or handle (required unless `checkStatus: true`).' },
+        contact: { type: 'string', description: 'Creator X handle (`@handle`) or email for review notification (required unless `checkStatus: true`).' },
+        title: { type: 'string', description: 'Optional game title override (defaults to `game.json` title).' },
+        tagline: { type: 'string', description: 'Optional one-line pitch (<= 140 chars).' },
+        controls: { type: 'string', description: 'Optional controls hint (<= 200 chars), e.g. "Tap to match / WASD + Space".' },
+        orientation: { type: 'string', enum: ['portrait', 'landscape', 'flex'], description: 'Optional orientation override (auto-detected from `game.json`).' },
+        dims: { type: 'string', enum: ['2d', '3d'], description: 'Optional dimension override (auto-detected from `game.json`).' },
+        sourceUrl: { type: 'string', description: 'Optional public HTTPS repo or GitHub Pages URL (auto-detected from `.studio/published.json` if present).' },
+        note: { type: 'string', description: 'Optional note for RomDeck reviewers (<= 300 chars).' },
+        rightsConfirmed: { type: 'boolean', description: 'Must be `true`: confirms the creator owns/holds rights and grants RomDeck non-exclusive hosting/showcase permission.' },
+        checkStatus: { type: 'boolean', description: 'Set `true` to check the review status of the last submission saved in `.studio/romdeck.json` instead of uploading.' },
+        endpoint: { type: 'string', description: 'Optional custom RomDeck API origin (defaults to `https://romdeck.com`).' },
+        workspaceDir: workspaceDirProperty,
+      },
+      required: ['path'],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -1032,6 +1064,41 @@ export class GameStudioMcpServer {
         }
       }
 
+      case 'game_studio_submit_romdeck': {
+        const dir = resolveInside(cwd, String(args.path ?? ''))
+        const endpoint = typeof args.endpoint === 'string' && args.endpoint.trim() ? args.endpoint.trim() : undefined
+        if (args.checkStatus === true) {
+          const status = await checkRomDeckSubmission(dir, {
+            ...(endpoint ? { endpoint } : {}),
+            signal: controller.signal,
+          })
+          return formatToolResult(status)
+        }
+        const submitted = await submitProjectToRomDeck({
+          dir,
+          creatorName: String(args.creatorName ?? ''),
+          contact: String(args.contact ?? ''),
+          ...(typeof args.title === 'string' && args.title.trim() ? { title: args.title.trim() } : {}),
+          ...(typeof args.tagline === 'string' && args.tagline.trim() ? { tagline: args.tagline.trim() } : {}),
+          ...(typeof args.controls === 'string' && args.controls.trim() ? { controls: args.controls.trim() } : {}),
+          ...(args.orientation === 'portrait' || args.orientation === 'landscape' || args.orientation === 'flex'
+            ? { orientation: args.orientation }
+            : {}),
+          ...(args.dims === '2d' || args.dims === '3d' ? { dims: args.dims } : {}),
+          ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
+          ...(typeof args.note === 'string' && args.note.trim() ? { note: args.note.trim() } : {}),
+          rightsConfirmed: args.rightsConfirmed === true,
+          ...(endpoint ? { endpoint } : {}),
+          studioVersion: MCP_SERVER_VERSION,
+          signal: controller.signal,
+        })
+        return formatToolResult(
+          submitted,
+          [],
+          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}):\n- Sandbox preview: ${submitted.previewUrl}\n- Status page: ${submitted.statusUrl}`,
+        )
+      }
+
       default:
         throw new StudioError(`Unknown tool "${name}". Available: ${MCP_GAME_STUDIO_TOOLS.map(t => t.name).join(', ')}`, 'UNKNOWN_TOOL')
     }
@@ -1131,7 +1198,42 @@ export class GameStudioMcpServer {
           return reply(out)
         }
 
-        default:
+        case 'game_studio_submit_romdeck': {
+        const dir = resolveInside(cwd, String(args.path ?? ''))
+        const endpoint = typeof args.endpoint === 'string' && args.endpoint.trim() ? args.endpoint.trim() : undefined
+        if (args.checkStatus === true) {
+          const status = await checkRomDeckSubmission(dir, {
+            ...(endpoint ? { endpoint } : {}),
+            signal: controller.signal,
+          })
+          return formatToolResult(status)
+        }
+        const submitted = await submitProjectToRomDeck({
+          dir,
+          creatorName: String(args.creatorName ?? ''),
+          contact: String(args.contact ?? ''),
+          ...(typeof args.title === 'string' && args.title.trim() ? { title: args.title.trim() } : {}),
+          ...(typeof args.tagline === 'string' && args.tagline.trim() ? { tagline: args.tagline.trim() } : {}),
+          ...(typeof args.controls === 'string' && args.controls.trim() ? { controls: args.controls.trim() } : {}),
+          ...(args.orientation === 'portrait' || args.orientation === 'landscape' || args.orientation === 'flex'
+            ? { orientation: args.orientation }
+            : {}),
+          ...(args.dims === '2d' || args.dims === '3d' ? { dims: args.dims } : {}),
+          ...(typeof args.sourceUrl === 'string' && args.sourceUrl.trim() ? { sourceUrl: args.sourceUrl.trim() } : {}),
+          ...(typeof args.note === 'string' && args.note.trim() ? { note: args.note.trim() } : {}),
+          rightsConfirmed: args.rightsConfirmed === true,
+          ...(endpoint ? { endpoint } : {}),
+          studioVersion: MCP_SERVER_VERSION,
+          signal: controller.signal,
+        })
+        return formatToolResult(
+          submitted,
+          [],
+          `Submitted to RomDeck (#${submitted.id}, ${submitted.status}):\n- Sandbox preview: ${submitted.previewUrl}\n- Status page: ${submitted.statusUrl}`,
+        )
+      }
+
+      default:
           return jsonRpcError(id, -32601, `Method not found: ${msg.method}`)
       }
     } catch (err) {

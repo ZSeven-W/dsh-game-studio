@@ -39,6 +39,7 @@ Use this skill whenever creating, iterating on, playtesting, skinning, exporting
    - **4.00 MB Main-Package Budget**: `game_studio_export_wechat` audits uploadable bytes against `4,194,304 B`, rasterizes `.svg` slots to `.png`, and writes `wx-minigame/WECHAT_SUBMISSION_DRAFT.md` (with the 5 mandatory MP qualification system descriptions and the official CADPA `8+` native splash screenshot rule).
    - **Experience QR Upload**: Once the user provides a real `wx...` AppID, call `game_studio_upload_wechat` (`version: "1.0.0"`, player-facing Chinese `desc`) to push directly to `mp.weixin.qq.com`.
 
-6. **Live Preview & Permanent Publishing (`game_studio_share` / `game_studio_publish`)**:
+6. **Live Preview, RomDeck One-Click Upload & Permanent Publishing (`game_studio_share` / `game_studio_submit_romdeck` / `game_studio_publish`)**:
    - Call `game_studio_share` to open a local LAN HTTP URL (or `public: true` via `cloudflared`) for immediate phone/browser testing.
+   - Call `game_studio_submit_romdeck` (`creatorName`, `contact`, `rightsConfirmed: true`) to upload `dist/index.html` (<= 8 MB) and optional `.studio/cover.jpg` straight to **RomDeck (`https://romdeck.com`)** with zero login — returns an instant unlisted sandbox preview URL (`https://play.finiyang.com/preview/<key>/`) and review status page (`https://romdeck.com/submit/?id=<id>&key=<key>`). Pass `checkStatus: true` later to check review status.
    - Call `game_studio_publish` (requires signed-in `gh` CLI) when the user asks for a permanent GitHub Pages URL, or `game_studio_export_wall` for an offline multi-game arcade page.

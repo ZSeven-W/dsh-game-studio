@@ -40,6 +40,7 @@ export const EXPECTED_MCP_TOOLS = [
   'game_studio_restore_version',
   'game_studio_share',
   'game_studio_publish',
+  'game_studio_submit_romdeck',
 ]
 
 function backupFile(file) {
